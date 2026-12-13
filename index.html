@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HRC Co-working Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#151311; --ink-2:rgba(21,19,17,.6); --paper:#faf9f5; --paper-2:#efede7; --rose:#e0336b;
+    --lift:0 0 0 1px rgba(21,19,17,.10), 0 1px 1px rgba(21,19,17,.04), 0 10px 24px -14px rgba(21,19,17,.28);
+    --sans:"Geist", ui-sans-serif, system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+  }
+  body.night { --paper:#18171a; --paper-2:#26242a; --ink:#f1eee8; --ink-2:rgba(241,238,232,.58); --lift:0 0 0 1px rgba(255,255,255,.09), 0 10px 24px -14px rgba(0,0,0,.6); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; font-family:var(--sans); color:var(--ink); background:#d9dde2; }
+  canvas { display:block; }
+  button { font:inherit; color:inherit; }
+
+  header { position:fixed; top:16px; left:20px; right:20px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; pointer-events:none; z-index:3; }
+  header > * { pointer-events:auto; }
+  .mark { justify-self:start; background:var(--paper); color:var(--ink); padding:9px 12px; border-radius:6px; box-shadow:var(--lift); line-height:1; }
+  .mark b { font-weight:600; font-size:15px; letter-spacing:-.01em; }
+  .mark b i { font-style:normal; color:var(--rose); }
+  .mark small { display:block; font:500 10px/1 var(--mono); letter-spacing:.08em; color:var(--ink-2); margin-top:6px; text-transform:uppercase; }
+  .seg { display:flex; padding:3px; gap:2px; background:#151311; border-radius:6px; box-shadow:0 0 0 1px #151311, 0 6px 14px -6px rgba(0,0,0,.4); }
+  .seg button { background:none; border:0; border-radius:4px; padding:6px 11px; font:500 11px var(--mono); letter-spacing:.07em; text-transform:uppercase; color:rgba(243,240,234,.55); cursor:pointer; }
+  .seg button:hover { color:#f3f0ea; }
+  .seg button.on { color:#f3f0ea; background:rgba(255,255,255,.14); }
+  .seg button.tour.on { background:var(--rose); }
+  .right { justify-self:end; display:flex; gap:8px; align-items:center; }
+  .ghost { border:0; border-radius:6px; padding:9px 12px; font:500 11px var(--mono); letter-spacing:.07em; text-transform:uppercase; cursor:pointer; background:var(--paper); color:var(--ink); box-shadow:var(--lift); }
+  .vr { border:0; border-radius:6px; padding:9px 12px; font:500 11px var(--mono); letter-spacing:.07em; text-transform:uppercase; color:#fff; cursor:pointer; background:var(--rose); }
+  .vr[hidden] { display:none; }
+  body.clean #views, body.clean #opts, body.clean #keys { display:none; }
+  body.touring #views, body.touring #opts, body.touring #keys, body.touring #card { display:none; }
+
+  .card { background:var(--paper); color:var(--ink); border-radius:8px; box-shadow:var(--lift); }
+  #views { position:fixed; left:20px; bottom:20px; width:250px; max-height:calc(100% - 100px); overflow:auto; padding:5px; z-index:2; }
+  .grp { font:500 10px var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2); padding:10px 9px 5px; }
+  .vbtn { display:flex; gap:10px; align-items:baseline; width:100%; text-align:left; background:none; border:0; border-radius:4px; padding:6px 9px; font-size:13.5px; cursor:pointer; }
+  .vbtn span { font:500 10.5px var(--mono); color:var(--ink-2); width:16px; flex:none; }
+  .vbtn:hover { background:var(--paper-2); }
+  .vbtn.on { background:var(--ink); color:var(--paper); } .vbtn.on span { color:inherit; opacity:.6; }
+
+  #opts { position:fixed; right:20px; bottom:20px; width:250px; max-height:calc(100% - 100px); overflow:auto; padding:5px; z-index:2; }
+  .opt { display:flex; justify-content:space-between; align-items:center; width:100%; background:none; border:0; border-radius:4px; padding:6px 9px; font-size:13px; cursor:pointer; text-align:left; }
+  .opt:hover { background:var(--paper-2); }
+  .opt i { font:500 10px var(--mono); letter-spacing:.06em; color:var(--ink-2); font-style:normal; }
+  .opt[aria-pressed="true"] i { color:var(--rose); }
+  .lay { display:flex; gap:9px; align-items:center; width:100%; background:none; border:0; border-radius:4px; padding:5px 9px; font-size:13px; cursor:pointer; text-align:left; }
+  .lay:hover { background:var(--paper-2); }
+  .lay .sw { width:10px; height:10px; border-radius:2px; border:1.5px solid var(--ink); flex:none; }
+  .lay[aria-pressed="true"] .sw { background:var(--ink); }
+  .lay em { margin-left:auto; font:500 10px var(--mono); color:var(--ink-2); font-style:normal; }
+  .range { display:block; padding:6px 9px 8px; font-size:13px; }
+  .range span { display:flex; justify-content:space-between; } .range span i { font:500 10px var(--mono); color:var(--ink-2); font-style:normal; }
+  .range input { display:block; width:100%; accent-color:var(--rose); margin:7px 0 0; }
+  .mini { display:flex; gap:2px; padding:0 9px 6px; }
+  .mini button { flex:1; border:0; border-radius:4px; padding:5px 0; font:500 10px var(--mono); letter-spacing:.06em; text-transform:uppercase; cursor:pointer; background:var(--paper-2); color:var(--ink-2); }
+  .mini button.on { background:var(--ink); color:var(--paper); }
+  hr { border:0; border-top:1px solid color-mix(in srgb, var(--ink) 12%, transparent); margin:4px 6px; }
+
+  #keys { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); font:500 10.5px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink); background:var(--paper); border-radius:5px; padding:7px 11px; box-shadow:var(--lift); pointer-events:none; white-space:nowrap; }
+  #cross { position:fixed; left:50%; top:50%; width:4px; height:4px; margin:-2px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px rgba(0,0,0,.35); display:none; pointer-events:none; }
+
+  #card { position:fixed; left:50%; top:76px; transform:translateX(-50%); padding:12px 14px; min-width:260px; z-index:4; display:none; }
+  #card.show { display:block; }
+  #card .hd { display:flex; gap:10px; align-items:center; }
+  .dot { width:22px; height:22px; border-radius:50%; background:var(--ink); color:var(--paper); font:500 11px/22px var(--mono); text-align:center; flex:none; }
+  .dot.ff { background:var(--rose); color:#fff; }
+  #card h3 { margin:0; font-size:16px; font-weight:600; letter-spacing:-.01em; }
+  #card p { margin:6px 0 10px 32px; color:var(--ink-2); font-size:13px; }
+  #card .row { display:flex; gap:6px; margin-left:32px; }
+  #card .row button { border:0; border-radius:4px; padding:6px 10px; font:500 10px var(--mono); letter-spacing:.06em; text-transform:uppercase; cursor:pointer; background:var(--ink); color:var(--paper); }
+  #card .row button.sec { background:var(--paper-2); color:var(--ink); }
+
+  #cap { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); z-index:4; display:none; text-align:center; pointer-events:none; }
+  body.touring #cap { display:block; }
+  #cap .t { display:inline-flex; gap:12px; align-items:center; padding:12px 18px; background:var(--paper); color:var(--ink); border-radius:8px; box-shadow:var(--lift); transition:opacity .5s; }
+  #cap .t.fade { opacity:0; }
+  #cap h2 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.02em; text-align:left; }
+  #cap p { margin:3px 0 0; font:500 10.5px var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--ink-2); text-align:left; }
+  #cap .bar { height:2px; background:rgba(255,255,255,.35); margin:12px auto 0; width:min(520px, 80vw); border-radius:2px; overflow:hidden; }
+  #cap .bar i { display:block; height:100%; width:0; background:var(--rose); }
+  #cap .ctl { margin-top:10px; display:flex; gap:6px; justify-content:center; pointer-events:auto; }
+  #cap .ctl button { border:0; border-radius:4px; padding:6px 11px; font:500 10px var(--mono); letter-spacing:.07em; text-transform:uppercase; cursor:pointer; background:var(--paper); color:var(--ink); box-shadow:var(--lift); }
+
+  #load { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; justify-content:flex-end; padding:48px; gap:16px; background:#faf9f5; color:#151311; }
+  #load h1 { font-weight:500; font-size:clamp(34px,6vw,58px); letter-spacing:-.045em; line-height:1; margin:0; max-width:14ch; }
+  #load h1 b { color:var(--rose); font-weight:500; }
+  #load p { margin:0; color:rgba(21,19,17,.6); max-width:46ch; }
+  #load .bar { height:1px; background:rgba(21,19,17,.15); max-width:520px; } #load .bar i { display:block; height:1px; width:0; background:#151311; transition:width .2s; }
+  #load .pct { font:500 11px var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+
+  @media (max-width:1100px) { #keys { display:none; } }
+  @media (max-width:760px) {
+    header { left:12px; right:12px; top:10px; grid-template-columns:1fr auto; } .mark small { display:none; }
+    header .seg#nav { grid-column:1 / -1; grid-row:2; justify-self:center; }
+    #views { left:12px; right:auto; width:calc(50% - 16px); bottom:12px; max-height:34%; }
+    #opts { right:12px; width:calc(50% - 16px); bottom:12px; max-height:34%; }
+    #cap h2 { font-size:16px; }
+  }
+</style>
+</head>
+<body>
+<div id="load">
+  <h1>Co-working at the old Hard Rock Cafe<b>.</b></h1>
+  <p>St Mark's Road, Bengaluru. Ground floor, the container loft and the roof at true scale, for a walkthrough.</p>
+  <div class="bar"><i></i></div>
+  <div class="pct" id="lt">Loading model 0%</div>
+</div>
+<header>
+  <div class="mark"><b>HRC Co-working<i>.</i></b><small>Interior Design · Sem VII A</small></div>
+  <div class="seg" id="nav" role="group" aria-label="Navigation mode">
+    <button id="mOrbit" class="on">Orbit</button><button id="mWalk">Walk</button><button id="mFly">Fly</button><button id="mTour" class="tour">Tour</button>
+  </div>
+  <div class="right">
+    <div class="seg" role="group" aria-label="Time of day"><button id="tDay" class="on">Day</button><button id="tNight">Night</button></div>
+    <button class="ghost" id="hideui">Hide</button><button class="vr" id="vrbtn" hidden>VR</button>
+  </div>
+</header>
+<nav id="views" class="card" aria-label="Viewpoints"></nav>
+<div id="opts" class="card">
+  <div class="grp">Explode</div>
+  <label class="range"><span>Pull layers apart <i id="exv">0%</i></span><input type="range" id="explode" min="0" max="100" value="0"></label>
+  <div id="layers"></div>
+  <hr>
+  <div class="grp">Section</div>
+  <div class="mini" id="secmode"><button data-m="off" class="on">Off</button><button data-m="plan">Plan</button><button data-m="long">Long</button><button data-m="cross">Cross</button></div>
+  <label class="range" id="secr" hidden><span>Cut position <i id="secv"></i></span><input type="range" id="sec" min="0" max="1000" value="500"></label>
+  <hr>
+  <button class="opt" id="tPins" aria-pressed="true">Room pins <i>ON</i></button>
+  <button class="opt" id="tTrees" aria-pressed="true">Trees <i>ON</i></button>
+  <button class="opt" id="tCtx" aria-pressed="true">Street context <i>ON</i></button>
+  <button class="opt" id="tShadow" aria-pressed="true">Shadows <i>ON</i></button>
+  <button class="opt" id="tAO" aria-pressed="true">Ambient occlusion <i>ON</i></button>
+  <label class="range" id="sunr">Sun angle<input type="range" id="sun" min="0" max="100" value="35"></label>
+</div>
+<div id="card" class="card"><div class="hd"><span class="dot" id="cdot"></span><h3 id="cname"></h3></div><p id="csub"></p>
+  <div class="row"><button id="cgo">Walk in</button><button class="sec" id="cx">Close</button></div></div>
+<div id="cap"><div class="t" id="capt"><span class="dot" id="capdot"></span><div><h2 id="caph"></h2><p id="capp"></p></div></div>
+  <div class="bar"><i id="capbar"></i></div>
+  <div class="ctl"><button id="tpause">Pause</button><button id="tstop">End tour</button></div></div>
+<div id="cross"></div>
+<div id="keys">Drag to orbit · Right-drag to pan · Double-click to walk there · T tour · N night · X explode</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three/build/three.module.js",
+  "three/addons/": "./lib/three/examples/jsm/",
+  "three-mesh-bvh": "./lib/bvh/index.module.js"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const EYE = 1.6, STEP = 0.4, RADIUS = 0.25;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.xr.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.enabled = true;
+renderer.localClippingEnabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.05, 2000);
+const rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+const hemi = new THREE.HemisphereLight(0xe6edf5, 0x6d6152, 0.35); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1de, 3.0); sun.castShadow = true; scene.add(sun); scene.add(sun.target);
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 300 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+const CENTER = new THREE.Vector3(2, 0, -1);
+function setSun(v) { // 0..100: morning (east) -> evening (west), from the south
+  const a = 0.15 + (v / 100) * (Math.PI - 0.3);
+  const elev = 0.25 + Math.sin(a) * 0.95;
+  const dir = new THREE.Vector3(Math.cos(a), elev, 0.55).normalize();
+  sun.target.position.copy(CENTER); sun.position.copy(CENTER).addScaledVector(dir, 120);
+}
+setSun(35);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = 0.08; orbit.maxPolarAngle = Math.PI * 0.495; orbit.maxDistance = 400;
+
+// ------------- load -------------
+const draco = new DRACOLoader().setDecoderPath('./lib/three/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const prog = e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); document.querySelector('#load .bar i').style.width = p + '%'; document.getElementById('lt').textContent = 'Loading model ' + p + '%'; } };
+const [gltf, meta, hdrDay, hdrNight] = await Promise.all([
+  new Promise((res, rej) => loader.load('hrc.glb', res, prog, rej)),
+  fetch('scene.json').then(r => r.json()),
+  new RGBELoader().loadAsync('sky_day.hdr'),
+  new RGBELoader().loadAsync('sky_night.hdr'),
+]);
+document.getElementById('lt').textContent = 'Preparing walk surfaces';
+await document.fonts.load('500 40px Geist').catch(() => {});
+await document.fonts.load('500 40px "Geist Mono"').catch(() => {});
+await new Promise(r => setTimeout(r, 30));
+for (const h of [hdrDay, hdrNight]) h.mapping = THREE.EquirectangularReflectionMapping;
+const envDay = pmrem.fromEquirectangular(hdrDay).texture, envNight = pmrem.fromEquirectangular(hdrNight).texture;
+
+const walkables = [], blockers = [], trees = [], ctx = [], emits = [], allMats = new Set();
+const layerNodes = meta.layers.map(() => []);
+const clipPlanes = [];
+for (const node of gltf.scene.children) {
+  const L = node.userData.L ?? 1, K = node.userData.K ?? 'x';
+  node.userData.baseY = node.position.y; layerNodes[L].push(node);
+  node.traverse(o => {
+    if (!o.isMesh) return;
+    if (L === 0) o.material = o.material.clone();   // site + context are never cut
+    const m = o.material; allMats.add(m);
+    m.side = THREE.DoubleSide; m.clippingPlanes = L === 0 ? null : clipPlanes;
+    if (m.map) m.map.anisotropy = 8;
+    let glass = /^GLASS~/.test(m.name), emit = /^EMIT~/.test(m.name);
+    if (glass) { m.transparent = true; m.opacity = 0.22; m.depthWrite = false; m.roughness = 0.05; m.metalness = 0; }
+    else if (m.transparent || m.alphaTest > 0) { m.alphaTest = 0.5; m.transparent = false; m.depthWrite = true; }
+    if (emit) { m.userData.s = parseFloat(m.name.split('~')[2]) || 1; emits.push(m); }
+    o.castShadow = !glass && !emit; o.receiveShadow = !emit;
+    if (K === 'tree') trees.push(o);
+    if (K === 'ctx') ctx.push(o);
+    o.geometry.computeBoundsTree();
+    const nocollide = glass || emit || K === 'tree' || K === 'roof' || /^door$|cable|leaves/i.test(m.name);
+    if (!nocollide) { walkables.push(o); blockers.push(o); }
+  });
+}
+scene.add(gltf.scene);
+document.getElementById('load').remove();
+
+// ------------- day / night -------------
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.4, 0.9);
+const POOL = 16; const pool = [];
+for (let i = 0; i < POOL; i++) { const l = new THREE.PointLight(0xffb867, 0, 7, 2); l.visible = false; scene.add(l); pool.push(l); }
+const NL = meta.lights.map(l => ({ p: new THREE.Vector3().fromArray(l.p), c: new THREE.Color(l.c), i: l.i, r: l.r, L: 1 }));
+let night = false;
+function setNight(on) {
+  night = on; document.body.classList.toggle('night', on);
+  document.getElementById('tDay').classList.toggle('on', !on); document.getElementById('tNight').classList.toggle('on', on);
+  scene.background = on ? hdrNight : hdrDay; scene.backgroundIntensity = on ? 0.16 : 1.0; scene.backgroundBlurriness = on ? 0.0 : 0.0;
+  scene.environment = on ? envNight : envDay; scene.environmentIntensity = on ? 0.22 : 0.9;
+  sun.visible = !on; hemi.intensity = on ? 0.04 : 0.35;
+  renderer.toneMappingExposure = on ? 1.25 : 1.0;
+  for (const m of emits) m.emissiveIntensity = on ? Math.min(9, 1.6 + m.userData.s * 2.2) : Math.min(1.4, 0.35 + m.userData.s * 0.25);
+  pool.forEach(l => l.visible = on);
+  bloom.enabled = on; document.getElementById('sunr').hidden = on;
+}
+let poolT = 0;
+function updatePool(eye, dt) {
+  if (!night) return; poolT -= dt; if (poolT > 0) return; poolT = 0.25;
+  const ex = explodeNow * EXP[1];
+  NL.sort((a, b) => a.p.distanceToSquared(eye) - b.p.distanceToSquared(eye));
+  for (let i = 0; i < POOL; i++) { const s = NL[i], l = pool[i]; if (!s) { l.visible = false; continue; }
+    l.position.copy(s.p); l.position.y += s.p.y > meta.lv.ff ? explodeNow * EXP[4] : 0; l.color.copy(s.c); l.intensity = s.i * 9; l.distance = s.r; }
+}
+
+// ------------- explode -------------
+const EXP = [0, 0, 4.5, 9.5, 13.5, 20, 24.5];
+let explodeT = 0, explodeNow = 0;
+const layerOn = meta.layers.map(() => true);
+const lbox = document.getElementById('layers');
+meta.layers.forEach((n, i) => {
+  const b = document.createElement('button'); b.className = 'lay'; b.setAttribute('aria-pressed', 'true');
+  b.innerHTML = `<span class="sw"></span>${n}<em>${String(i).padStart(2, '0')}</em>`;
+  b.onclick = e => {
+    if (e.shiftKey || e.detail === 2) { layerOn.forEach((_, j) => layerOn[j] = j === i); } else layerOn[i] = !layerOn[i];
+    applyLayers();
+  };
+  b.title = 'Click to show or hide. Double-click to isolate.';
+  lbox.appendChild(b);
+});
+function applyLayers() {
+  [...lbox.children].forEach((b, i) => b.setAttribute('aria-pressed', layerOn[i]));
+  layerNodes.forEach((ns, i) => ns.forEach(n => n.visible = layerOn[i]));
+  trees.forEach(t => t.visible = layerOn[0] && isOn('tTrees'));
+  ctx.forEach(t => t.visible = layerOn[0] && isOn('tCtx'));
+}
+const exIn = document.getElementById('explode');
+exIn.oninput = () => { explodeT = exIn.value / 100; document.getElementById('exv').textContent = exIn.value + '%'; if (explodeT > 0 && mode !== 'orbit') setMode('orbit'); };
+function setExplode(v) { exIn.value = Math.round(v * 100); exIn.oninput(); }
+function stepExplode(dt) {
+  if (Math.abs(explodeNow - explodeT) < 1e-4) return;
+  explodeNow += (explodeT - explodeNow) * Math.min(1, dt * 6);
+  if (Math.abs(explodeNow - explodeT) < 1e-3) explodeNow = explodeT;
+  layerNodes.forEach((ns, i) => ns.forEach(n => n.position.y = n.userData.baseY + EXP[i] * explodeNow));
+  for (const p of pins) p.position.y = p.userData.y0 + EXP[p.userData.L] * explodeNow;
+  poolT = 0;
+}
+
+// ------------- room pins -------------
+const pinGroup = new THREE.Group(); scene.add(pinGroup);
+const pins = [];
+for (const r of meta.rooms) {
+  const cv = document.createElement('canvas'), ctx2 = cv.getContext('2d');
+  const f = 34, font = `500 ${f}px Geist, system-ui, sans-serif`; ctx2.font = font;
+  const d = f * 1.35, pad = f * 0.55, tw = ctx2.measureText(r.name).width;
+  const w = Math.ceil(d + pad * 1.4 + tw + pad), h = Math.ceil(d + 12);
+  cv.width = w; cv.height = h; ctx2.font = font;
+  ctx2.fillStyle = 'rgba(250,249,245,.95)'; ctx2.beginPath(); ctx2.roundRect(2, 2, w - 4, h - 4, 8); ctx2.fill();
+  ctx2.strokeStyle = 'rgba(21,19,17,.18)'; ctx2.lineWidth = 2; ctx2.stroke();
+  ctx2.fillStyle = r.floor === 'ff' ? '#e0336b' : '#151311'; ctx2.beginPath(); ctx2.arc(6 + d / 2, h / 2, d / 2 - 2, 0, 7); ctx2.fill();
+  ctx2.fillStyle = '#fff'; ctx2.font = `500 ${f * 0.72}px "Geist Mono", monospace`; ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle'; ctx2.fillText(r.n, 6 + d / 2, h / 2 + 1);
+  ctx2.textAlign = 'left'; ctx2.font = font; ctx2.fillStyle = '#151311'; ctx2.fillText(r.name, 6 + d + pad * 0.6, h / 2 + 1);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, transparent: true, sizeAttenuation: true }));
+  sp.center.set(0.5, 0); sp.position.fromArray(r.p); sp.position.y += 2.3;
+  sp.userData = { w, h, r, y0: sp.position.y, L: r.L }; sp.renderOrder = 10;
+  pinGroup.add(sp); pins.push(sp);
+}
+function updatePins(eye) {
+  for (const sp of pins) {
+    const L = sp.userData.L; sp.visible = layerOn[L] && !(clipPlanes.length && secPlane.distanceToPoint(sp.position) < -0.2 && secMode !== 'plan');
+    if (secMode === 'plan' && sp.userData.y0 - 2.3 > secPlane.constant) sp.visible = false;
+    if (!sp.visible) continue;
+    const d = sp.position.distanceTo(eye);
+    if (mode === 'tour' || (mode !== 'orbit' && (d > 14 || d < 3 || Math.abs(sp.position.y - eye.y) > 2.6))) { sp.visible = false; continue; }
+    // in the overview, hide the GF pins under a closed loft/roof unless exploded or cut
+    const k = mode === 'orbit' ? Math.min(Math.max(d, 6) * 0.016, 1.2) : 0.24;
+    sp.scale.set(sp.userData.w / sp.userData.h * k, k, 1);
+  }
+}
+
+// ------------- section -------------
+const secPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 100);
+let secMode = 'off';
+const SECR = { plan: [0.2, 12, 'y'], long: [-19, 14, 'x'], cross: [-18, 18, 'z'] };
+const secIn = document.getElementById('sec');
+function applySection() {
+  clipPlanes.length = 0;
+  document.querySelectorAll('#secmode button').forEach(b => b.classList.toggle('on', b.dataset.m === secMode));
+  document.getElementById('secr').hidden = secMode === 'off';
+  if (secMode === 'off') { allMats.forEach(m => m.needsUpdate = true); return; }
+  const [a, b, ax] = SECR[secMode]; const v = a + (b - a) * secIn.value / 1000;
+  if (ax === 'y') { secPlane.normal.set(0, -1, 0); secPlane.constant = v; document.getElementById('secv').textContent = 'at +' + v.toFixed(2) + ' m'; }
+  if (ax === 'x') { secPlane.normal.set(0, 0, -1); secPlane.constant = v; document.getElementById('secv').textContent = 'looking north'; }
+  if (ax === 'z') { secPlane.normal.set(-1, 0, 0); secPlane.constant = v; document.getElementById('secv').textContent = 'looking west'; }
+  clipPlanes.push(secPlane); allMats.forEach(m => m.needsUpdate = true);
+}
+document.querySelectorAll('#secmode button').forEach(b => b.onclick = () => {
+  secMode = b.dataset.m;
+  if (secMode === 'plan') secIn.value = Math.round((1.9 - 0.2) / (12 - 0.2) * 1000);
+  else if (secMode === 'long') secIn.value = 660;
+  else if (secMode === 'cross') secIn.value = 560;
+  applySection();
+});
+secIn.oninput = applySection;
+
+// ------------- physics helpers -------------
+const ray = new THREE.Raycaster(); ray.firstHitOnly = true;
+const DOWN = new THREE.Vector3(0, -1, 0); const _v = new THREE.Vector3();
+function groundAt(x, y, z, up = STEP) {
+  ray.set(_v.set(x, y + up, z), DOWN); ray.far = 40;
+  const h = ray.intersectObjects(walkables, false)[0];
+  return h ? h.point.y : null;
+}
+function blocked(pos, dir, dist) {
+  for (const hgt of [0.6, 1.3]) {
+    ray.set(_v.set(pos.x, pos.y + hgt, pos.z), dir); ray.far = dist + RADIUS;
+    if (ray.intersectObjects(blockers, false).length) return true;
+  }
+  return false;
+}
+const feet = new THREE.Vector3(); let vy = 0;
+let mode = 'orbit', yaw = 0, pitch = 0;
+function moveFeet(dx, dz, dt, flying, dy = 0) {
+  const len = Math.hypot(dx, dz);
+  if (flying) { feet.x += dx; feet.z += dz; feet.y += dy; return; }
+  if (len > 1e-6) {
+    const dir = new THREE.Vector3(dx / len, 0, dz / len);
+    if (!blocked(feet, dir, len)) { feet.x += dx; feet.z += dz; }
+    else {
+      const ax = new THREE.Vector3(Math.sign(dx), 0, 0), az = new THREE.Vector3(0, 0, Math.sign(dz));
+      if (Math.abs(dx) > 1e-6 && !blocked(feet, ax, Math.abs(dx))) feet.x += dx;
+      else if (Math.abs(dz) > 1e-6 && !blocked(feet, az, Math.abs(dz))) feet.z += dz;
+    }
+  }
+  const g = groundAt(feet.x, feet.y, feet.z);
+  if (g === null) { vy = 0; return; }
+  if (g >= feet.y - 0.05) { feet.y += Math.min(g - feet.y, 8 * dt + 0.08); vy = 0; }
+  else { vy -= 9.8 * dt; feet.y = Math.max(g, feet.y + vy * dt); if (feet.y === g) vy = 0; }
+}
+function dropToGround(p) { const g = groundAt(p.x, p.y, p.z, 0.6) ?? groundAt(p.x, p.y + 30, p.z, 0); if (g !== null) p.y = g; }
+
+// ------------- modes -------------
+const hud = document.getElementById('keys'), cross = document.getElementById('cross');
+const HUD = { orbit: 'Drag to orbit · Right-drag to pan · Double-click to walk there · T tour · N night · X explode', walk: 'Click to look · WASD move · Shift run · Esc release', fly: 'Click to look · WASD move · E up · Q down', tour: '' };
+function setMode(m, keepFeet = false) {
+  if (m !== 'tour' && tour.on) endTour(false);
+  const prevMode = mode; mode = m;
+  for (const [id, mm] of [['mOrbit', 'orbit'], ['mWalk', 'walk'], ['mFly', 'fly'], ['mTour', 'tour']]) document.getElementById(id).classList.toggle('on', mm === m);
+  orbit.enabled = m === 'orbit';
+  if (m === 'walk' || m === 'fly' || m === 'tour') { if (explodeT > 0) { setExplode(0); explodeNow = 0.0001; stepExplode(1); } }
+  if (m === 'walk' || m === 'fly') {
+    if (!keepFeet && prevMode !== 'walk' && prevMode !== 'fly' && !renderer.xr.isPresenting) {
+      feet.copy(camera.position); feet.y -= EYE;
+      const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); yaw = e.y; pitch = e.x;
+      if (m === 'walk') { if (feet.y > 12) { feet.copy(orbit.target); feet.y = 0.9; } dropToGround(feet); }
+    } else if (m === 'walk' && prevMode === 'fly') dropToGround(feet);
+  } else if (m === 'orbit') {
+    if (!renderer.xr.isPresenting && prevMode !== 'orbit') {
+      const eye = camera.getWorldPosition(new THREE.Vector3());
+      rig.position.set(0, 0, 0); camera.position.copy(eye);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+      orbit.target.copy(eye).addScaledVector(fwd, 8); camera.rotation.set(0, 0, 0); camera.lookAt(orbit.target); orbit.update();
+    }
+    document.exitPointerLock?.();
+  }
+  hud.textContent = HUD[m];
+}
+document.getElementById('mOrbit').onclick = () => setMode('orbit');
+document.getElementById('mWalk').onclick = () => setMode('walk');
+document.getElementById('mFly').onclick = () => setMode('fly');
+document.getElementById('mTour').onclick = () => tour.on ? endTour() : startTour();
+document.getElementById('tDay').onclick = () => setNight(false);
+document.getElementById('tNight').onclick = () => setNight(true);
+
+// ------------- viewpoints -------------
+const vbox = document.getElementById('views');
+const GRP = i => i < 2 ? 'Outside' : i < 9 ? 'Ground floor' : i < 13 ? 'The loft' : 'Yards';
+let lastGrp = '';
+meta.views.forEach((v, i) => {
+  if (GRP(i) !== lastGrp) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = GRP(i); vbox.appendChild(g); lastGrp = GRP(i); }
+  const b = document.createElement('button'); b.className = 'vbtn';
+  b.innerHTML = `<span>${String(i + 1).padStart(2, '0')}</span>`; b.append(v.n);
+  b.onclick = () => goView(i); vbox.appendChild(b); v.btn = b;
+});
+let curView = 0;
+function lookYaw(from, to) { const d = new THREE.Vector3().fromArray(to).sub(new THREE.Vector3().fromArray(from)); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; }
+function goView(i) {
+  i = (i + meta.views.length) % meta.views.length; curView = i;
+  const v = meta.views[i]; meta.views.forEach(w => w.btn.classList.toggle('on', w === v));
+  const xr = renderer.xr.isPresenting;
+  if (v.mode === 'walk') {
+    feet.fromArray(v.p); feet.y -= EYE; dropToGround(feet);
+    [yaw, pitch] = lookYaw(v.p, v.t); pitch *= 0.6;
+    if (!xr) setMode('walk', true); else { mode = 'walk'; vrFly = false; }
+  } else if (xr) { feet.fromArray(v.p); feet.y -= EYE; vrFly = true; [yaw] = lookYaw(v.p, v.t); }
+  else { setMode('orbit'); rig.position.set(0, 0, 0); camera.position.fromArray(v.p); orbit.target.fromArray(v.t); orbit.update(); }
+}
+
+// ------------- picking: double-click to walk, click a pin for its card -------------
+const ndc = e => new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+renderer.domElement.addEventListener('dblclick', e => {
+  if (mode !== 'orbit') return;
+  ray.setFromCamera(ndc(e), camera); ray.far = 2000;
+  const h = ray.intersectObjects(walkables.filter(o => o.visible && o.parent.visible), false)[0]; if (!h) return;
+  if (explodeT > 0) return;
+  const d = h.point.clone().sub(camera.position); yaw = Math.atan2(-d.x, -d.z); pitch = 0;
+  feet.copy(h.point); setMode('walk', true);
+});
+const card = document.getElementById('card'); let cardRoom = null;
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || mode !== 'orbit' || !pinGroup.visible) return;
+  ray.setFromCamera(ndc(e), camera); ray.far = 2000; ray.firstHitOnly = false;
+  const h = ray.intersectObjects(pins.filter(p => p.visible), false)[0]; ray.firstHitOnly = true;
+  if (h) showCard(h.object.userData.r); else card.classList.remove('show');
+});
+function showCard(r) {
+  cardRoom = r;
+  const dot = document.getElementById('cdot'); dot.textContent = r.n; dot.className = 'dot' + (r.floor === 'ff' ? ' ff' : '');
+  document.getElementById('cname').textContent = r.name;
+  document.getElementById('csub').textContent = [r.sub, (r.floor === 'ff' ? 'Loft +4.95' : 'Ground floor'), r.area + ' m²'].filter(Boolean).join(' · ');
+  card.classList.add('show');
+}
+document.getElementById('cx').onclick = () => card.classList.remove('show');
+document.getElementById('cgo').onclick = () => {
+  const r = cardRoom; card.classList.remove('show'); if (!r) return;
+  feet.fromArray(r.p); feet.y += 0.3; dropToGround(feet);
+  const d = new THREE.Vector3().copy(feet).sub(camera.position); yaw = Math.atan2(d.x, d.z); pitch = 0;
+  setMode('walk', true);
+};
+
+// ------------- guided tour -------------
+const tour = { on: false, paused: false, seg: 0, s: 0, hold: 0, keys: [], durs: [], total: 0, elapsed: 0 };
+{
+  const K = meta.tour.map(k => ({ p: new THREE.Vector3().fromArray(k.p), t: new THREE.Vector3().fromArray(k.t), cap: k.cap, hold: k.hold }));
+  tour.keys = K;
+  for (let i = 0; i < K.length - 1; i++) {
+    const a = K[i].p, b = K[i + 1].p, len = a.distanceTo(b), dy = Math.abs(a.y - b.y);
+    const sp = len > 14 ? 9 : dy > 0.6 ? 0.9 : 1.35;
+    tour.durs.push(Math.max(1.1, len / sp));
+  }
+  // time-based Hermite: zero velocity at stops (holds, ends), Catmull-Rom velocity at pass-through keys
+  const T0 = [0]; tour.durs.forEach(d => T0.push(T0[T0.length - 1] + d));
+  const vel = key => K.map((k, i) => (i === 0 || i === K.length - 1 || k.hold > 0) ? new THREE.Vector3()
+    : K[i + 1][key].clone().sub(K[i - 1][key]).divideScalar(T0[i + 1] - T0[i - 1]));
+  tour.vp = vel('p'); tour.vt = vel('t');
+  tour.total = tour.durs.reduce((a, b) => a + b, 0) + K.reduce((a, k) => a + k.hold, 0);
+}
+const capEl = document.getElementById('capt');
+function showCap(id) {
+  const c = meta.caps[id]; if (!c) return;
+  capEl.classList.add('fade');
+  setTimeout(() => {
+    const dot = document.getElementById('capdot'); dot.textContent = c.n; dot.style.display = c.n === '' ? 'none' : ''; dot.className = 'dot' + (c.floor === 'ff' ? ' ff' : '');
+    document.getElementById('caph').textContent = c.name;
+    document.getElementById('capp').textContent = [c.sub, c.floor === 'ff' ? 'loft +4.95' : c.floor === 'gf' ? 'ground floor' : ''].filter(Boolean).join(' · ');
+    capEl.classList.remove('fade');
+  }, 350);
+}
+function startTour() {
+  if (renderer.xr.isPresenting) return;
+  setMode('tour'); card.classList.remove('show');
+  Object.assign(tour, { on: true, paused: false, seg: 0, s: 0, hold: tour.keys[0].hold, elapsed: 0 });
+  document.body.classList.add('touring'); showCap(tour.keys[0].cap); document.getElementById('tpause').textContent = 'Pause';
+  orbit.enabled = false; rig.position.set(0, 0, 0);
+}
+function endTour(toOrbit = true) {
+  tour.on = false; document.body.classList.remove('touring');
+  if (toOrbit) { mode = 'tour'; setMode('orbit'); }
+}
+document.getElementById('tstop').onclick = () => endTour();
+document.getElementById('tpause').onclick = () => { tour.paused = !tour.paused; document.getElementById('tpause').textContent = tour.paused ? 'Play' : 'Pause'; };
+const ease = (s, a, b) => { // hermite with zero speed at hold ends
+  if (a && b) return s * s * (3 - 2 * s);
+  if (a) return s * s * (2 - s);          // starts at rest, leaves at walking speed
+  if (b) return s * (1 + s - s * s);      // arrives at rest
+  return s;
+};
+function stepTour(dt) {
+  if (tour.paused) return;
+  const K = tour.keys, n = K.length;
+  tour.elapsed += dt;
+  if (tour.hold > 0) { tour.hold -= dt; }
+  else {
+    tour.s += dt / tour.durs[tour.seg];
+    if (tour.s >= 1) {
+      tour.seg++; tour.s = 0;
+      if (tour.seg >= n - 1) { tour.seg = n - 1; endTour(); return; }
+      const k = K[tour.seg]; tour.hold = k.hold; if (k.cap) showCap(k.cap);
+    }
+  }
+  const i = Math.min(tour.seg, n - 2), s = tour.seg >= n - 1 ? 1 : tour.s;
+  const D = tour.durs[i], s2 = s * s, s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+  const herm = (key, v) => new THREE.Vector3().addScaledVector(K[i][key], h00).addScaledVector(v[i], h10 * D).addScaledVector(K[i + 1][key], h01).addScaledVector(v[i + 1], h11 * D);
+  const p = herm('p', tour.vp), t = herm('t', tour.vt);
+  camera.position.copy(p); camera.lookAt(t);
+  document.getElementById('capbar').style.width = Math.min(100, tour.elapsed / tour.total * 100) + '%';
+}
+
+// ------------- keyboard + mouse look -------------
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (e.code === 'KeyH') toggleUI();
+  if (e.code === 'KeyT') tour.on ? endTour() : startTour();
+  if (e.code === 'KeyN') setNight(!night);
+  if (e.code === 'KeyX') setExplode(explodeT > 0 ? 0 : 1);
+  if (e.code === 'Space' && tour.on) document.getElementById('tpause').click();
+  if (e.code === 'Escape' && tour.on) endTour();
+  if (/^Digit[1-9]$/.test(e.code)) goView(+e.code.slice(5) - 1);
+});
+addEventListener('keyup', e => keys[e.code] = false);
+renderer.domElement.addEventListener('click', () => { if ((mode === 'walk' || mode === 'fly') && !renderer.xr.isPresenting) renderer.domElement.requestPointerLock(); });
+document.addEventListener('pointerlockchange', () => cross.style.display = document.pointerLockElement ? 'block' : 'none');
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * 0.0022; pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * 0.0022));
+});
+let touch = null;
+renderer.domElement.addEventListener('touchstart', e => { if (mode === 'walk' || mode === 'fly') touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, n: e.touches.length }; }, { passive: true });
+renderer.domElement.addEventListener('touchmove', e => { if (!touch) return; const t = e.touches[0]; yaw -= (t.clientX - touch.x) * 0.004; pitch = Math.max(-1.4, Math.min(1.4, pitch - (t.clientY - touch.y) * 0.004)); touch.x = t.clientX; touch.y = t.clientY; touch.n = e.touches.length; }, { passive: true });
+renderer.domElement.addEventListener('touchend', () => touch = null);
+
+// ------------- toggles -------------
+function setOpt(id, on) { const el = document.getElementById(id); el.setAttribute('aria-pressed', on); el.querySelector('i').textContent = on ? 'ON' : 'OFF'; }
+const isOn = id => document.getElementById(id).getAttribute('aria-pressed') === 'true';
+function setShadows(on) { renderer.shadowMap.enabled = sun.castShadow = on; allMats.forEach(m => m.needsUpdate = true); setOpt('tShadow', on); }
+document.getElementById('tPins').onclick = () => { const on = !isOn('tPins'); pinGroup.visible = on; setOpt('tPins', on); };
+document.getElementById('tTrees').onclick = () => { setOpt('tTrees', !isOn('tTrees')); applyLayers(); };
+document.getElementById('tCtx').onclick = () => { setOpt('tCtx', !isOn('tCtx')); applyLayers(); };
+document.getElementById('tShadow').onclick = () => setShadows(!isOn('tShadow'));
+document.getElementById('tAO').onclick = () => { useAO = !useAO; gtao.enabled = useAO; setOpt('tAO', useAO); };
+function toggleUI() { const c = document.body.classList.toggle('clean'); document.getElementById('hideui').textContent = c ? 'Show' : 'Hide'; }
+document.getElementById('hideui').onclick = toggleUI;
+document.getElementById('sun').oninput = e => setSun(+e.target.value);
+
+// ------------- VR -------------
+const vrbtn = document.getElementById('vrbtn');
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { vrbtn.hidden = !ok; }).catch(() => {});
+let xrSession = null;
+vrbtn.onclick = async () => {
+  if (xrSession) { xrSession.end(); return; }
+  xrSession = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+  xrSession.addEventListener('end', () => { xrSession = null; vrbtn.textContent = 'VR'; });
+  renderer.xr.setReferenceSpaceType('local-floor');
+  await renderer.xr.setSession(xrSession); vrbtn.textContent = 'Exit VR';
+};
+const cf = new XRControllerModelFactory();
+[0, 1].forEach(i => { const g = renderer.xr.getControllerGrip(i); g.add(cf.createControllerModel(g)); rig.add(g); });
+let snapReady = true, btnPrev = {}, vrFly = false;
+renderer.xr.addEventListener('sessionstart', () => {
+  if (tour.on) endTour(false);
+  setExplode(0); explodeNow = 0.0001; stepExplode(1);
+  if (mode === 'orbit') { feet.copy(orbit.target); dropToGround(feet); const d = orbit.target.clone().sub(camera.position); yaw = Math.atan2(-d.x, -d.z); }
+  mode = 'walk'; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); orbit.enabled = false;
+  sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+});
+renderer.xr.addEventListener('sessionend', () => { sun.shadow.mapSize.set(4096, 4096); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } camera.position.set(feet.x, feet.y + EYE, feet.z); rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); mode = 'walk'; setMode('orbit'); });
+function handleXR(dt) {
+  const session = renderer.xr.getSession(); if (!session) return;
+  let mx = 0, mz = 0, turn = 0, rise = 0, fly = vrFly;
+  for (const src of session.inputSources) {
+    const gp = src.gamepad; if (!gp) continue;
+    const ax = gp.axes.length >= 4 ? [gp.axes[2], gp.axes[3]] : [gp.axes[0], gp.axes[1]];
+    const b = gp.buttons.map(x => x.pressed); const prev = btnPrev[src.handedness] || [];
+    if (src.handedness === 'left') { mx = ax[0]; mz = ax[1]; if (b[1] && !prev[1]) vrFly = !vrFly; fly = vrFly; if (b[4] && !prev[4]) setNight(!night); }
+    if (src.handedness === 'right') { turn = ax[0]; rise = -ax[1]; if (b[4] && !prev[4]) goView(curView + 1); if (b[5] && !prev[5]) goView(curView - 1); }
+    btnPrev[src.handedness] = b;
+  }
+  if (Math.abs(turn) > 0.6) { if (snapReady) { yaw -= Math.sign(turn) * Math.PI / 6; snapReady = false; } } else if (Math.abs(turn) < 0.3) snapReady = true;
+  const q = new THREE.Quaternion(); camera.getWorldQuaternion(q);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q); right.y = 0; right.normalize();
+  const sp = fly ? 4 : 1.5;
+  const dx = (fwd.x * -mz + right.x * mx) * sp * dt, dz = (fwd.z * -mz + right.z * mx) * sp * dt;
+  const dead = Math.hypot(mx, mz) < 0.15;
+  moveFeet(dead ? 0 : dx, dead ? 0 : dz, dt, fly, fly && Math.abs(rise) > 0.2 ? rise * 3 * dt : 0);
+  rig.position.copy(feet); rig.rotation.set(0, yaw, 0);
+}
+
+// ------------- post -------------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.0, scale: 1.0, samples: 12 });
+gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+gtao.blendIntensity = 0.9;
+composer.addPass(gtao); composer.addPass(bloom); composer.addPass(new OutputPass());
+let useAO = true;
+
+// ------------- start -------------
+applyLayers(); setNight(false);
+const v0 = meta.views[0]; camera.position.fromArray(v0.p); orbit.target.fromArray(v0.t); orbit.update(); meta.views[0].btn.classList.add('on');
+const params = new URLSearchParams(location.search);
+if (params.has('night')) setNight(true);
+if (params.has('explode')) { setExplode(+params.get('explode') || 1); }
+
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  stepExplode(dt);
+  if (renderer.xr.isPresenting) handleXR(dt);
+  else if (mode === 'tour') { if (tour.on) stepTour(dt); }
+  else if (mode === 'orbit') orbit.update();
+  else {
+    const fly = mode === 'fly';
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.6 : 1.5) * (fly ? 3 : 1) * dt;
+    let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (touch && touch.n >= 2) f = 1;
+    const sx = -Math.sin(yaw), sz = -Math.cos(yaw);
+    moveFeet((sx * f + Math.cos(yaw) * s) * sp, (sz * f - Math.sin(yaw) * s) * sp, dt, fly, fly ? ((keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0)) * sp : 0);
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+    camera.position.set(feet.x, feet.y + EYE, feet.z);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
+  const eye = camera.getWorldPosition(new THREE.Vector3());
+  updatePins(eye); updatePool(mode === 'orbit' ? orbit.target : eye, dt);
+  if (!renderer.xr.isPresenting) composer.render(); else renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(frame);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+window.__dbg = { renderer, scene, camera, orbit, goView, setMode, setNight, setExplode, startTour, tour, stepTour, stepExplode, feet, meta, layerOn, applyLayers, applySection, get secMode() { return secMode; }, set secMode(v) { secMode = v; }, secIn, frame };
+window.__ready = true;
+</script>
+</body>
+</html>
