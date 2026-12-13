@@ -401,7 +401,7 @@ function dropToGround(p) { const g = groundAt(p.x, p.y, p.z, 0.6) ?? groundAt(p.
 
 // ------------- modes -------------
 const hud = document.getElementById('keys'), cross = document.getElementById('cross');
-const HUD = { orbit: 'Drag to orbit · Right-drag to pan · Double-click to walk there · T tour · N night · X explode', walk: 'Click to look · WASD move · Shift run · Esc release', fly: 'Click to look · WASD move · E up · Q down', tour: '' };
+const HUD = { orbit: 'Drag to orbit · WASD / arrows move · Q E down/up · Double-click to walk there · T tour · N night · X explode', walk: 'Click to look · WASD / arrows move · Shift run · Esc release', fly: 'Click to look · WASD / arrows move · E up · Q down', tour: '' };
 function setMode(m, keepFeet = false) {
   if (m !== 'tour' && tour.on) endTour(false);
   const prevMode = mode; mode = m;
@@ -434,7 +434,7 @@ document.getElementById('tNight').onclick = () => setNight(true);
 
 // ------------- viewpoints -------------
 const vbox = document.getElementById('views');
-const GRP = i => i < 2 ? 'Outside' : i < 9 ? 'Ground floor' : i < 13 ? 'The loft' : 'Yards';
+const GRP = i => i < 2 ? 'Outside' : i < 10 ? 'Ground floor' : i < 14 ? 'The loft' : 'Yards + edges';
 let lastGrp = '';
 meta.views.forEach((v, i) => {
   if (GRP(i) !== lastGrp) { const g = document.createElement('div'); g.className = 'grp'; g.textContent = GRP(i); vbox.appendChild(g); lastGrp = GRP(i); }
@@ -564,6 +564,7 @@ const keys = {};
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
+  if (/^Arrow/.test(e.code) || (e.code === 'Space' && e.target === document.body)) e.preventDefault();
   if (e.code === 'KeyH') toggleUI();
   if (e.code === 'KeyT') tour.on ? endTour() : startTour();
   if (e.code === 'KeyN') setNight(!night);
@@ -664,7 +665,22 @@ function frame() {
   stepExplode(dt);
   if (renderer.xr.isPresenting) handleXR(dt);
   else if (mode === 'tour') { if (tour.on) stepTour(dt); }
-  else if (mode === 'orbit') orbit.update();
+  else if (mode === 'orbit') {
+    // WASD / arrows glide the orbit target + camera together over the ground plane; Q/E lower/raise; Shift = faster
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const u = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0);
+    if (f || s || u) {
+      const d = camera.position.distanceTo(orbit.target);
+      const sp = Math.max(3, d * 0.55) * (keys.ShiftLeft || keys.ShiftRight ? 3 : 1) * dt;
+      const fw = orbit.target.clone().sub(camera.position); fw.y = 0;
+      if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1); fw.normalize();
+      const rt = new THREE.Vector3(-fw.z, 0, fw.x);
+      const mv = fw.multiplyScalar(f * sp).addScaledVector(rt, s * sp); mv.y = u * sp;
+      orbit.target.add(mv); camera.position.add(mv);
+    }
+    orbit.update();
+  }
   else {
     const fly = mode === 'fly';
     const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.6 : 1.5) * (fly ? 3 : 1) * dt;
